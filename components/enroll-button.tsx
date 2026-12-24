@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { ApiError } from "@/lib/api";
-import { createEnrollment, trustedCheckoutUrl } from "@/lib/enrollments";
+import { createEnrollment, initiatePayment, myEnrollments, trustedCheckoutUrl } from "@/lib/enrollments";
 import { useAuth } from "@/components/auth-provider";
 
 export function EnrollButton({ courseId, paid }: { courseId: string; paid: boolean }) {
@@ -29,7 +29,18 @@ export function EnrollButton({ courseId, paid }: { courseId: string; paid: boole
     setPending(true);
     setNotice("");
     try {
-      const result = await createEnrollment(courseId);
+      let result;
+      try {
+        result = await createEnrollment(courseId);
+      } catch (cause) {
+        if (!(cause instanceof ApiError) || cause.status !== 409) throw cause;
+        const { enrollments } = await myEnrollments();
+        const existing = enrollments.find((item) => item.course?._id === courseId);
+        if (!existing || existing.status !== "pending" || existing.paymentStatus !== "unpaid") {
+          throw new Error("এই কোর্সে আপনার enrollment আছে, তবে payment retry-এর জন্য এটি eligible নয়। My Learning দেখুন।");
+        }
+        result = await initiatePayment(existing._id);
+      }
       if (result.paymentUrl) {
         const checkout = trustedCheckoutUrl(result.paymentUrl);
         if (!checkout) throw new Error("সার্ভার একটি গ্রহণযোগ্য checkout URL দেয়নি।");

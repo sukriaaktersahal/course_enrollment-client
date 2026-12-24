@@ -56,11 +56,17 @@ export function myEnrollments() {
   return request<{ enrollments: Enrollment[] }>("/api/enrollments/my");
 }
 
+export function initiatePayment(enrollmentId: string) {
+  return request<{ paymentUrl?: string }>("/api/payments/initiate", {
+    method: "POST",
+    body: JSON.stringify({ enrollmentId }),
+  }, true);
+}
 export function trustedCheckoutUrl(value: string) {
   try {
     const url = new URL(value);
-    const allowedHosts = ["sslcommerz.com", "www.sslcommerz.com", "sandbox.sslcommerz.com", "securepay.sslcommerz.com", "sslcommerz.com.bd", "www.sslcommerz.com.bd", "sandbox.sslcommerz.com.bd", "securepay.sslcommerz.com.bd"];
-    return url.protocol === "https:" && allowedHosts.some((host) => url.hostname === host || url.hostname.endsWith(`.${host}`))
+    const allowedHosts = ["sandbox.sslcommerz.com", "sandbox.sslcommerz.com.bd"];
+    return url.protocol === "https:" && allowedHosts.includes(url.hostname)
       ? url.toString()
       : null;
   } catch {
