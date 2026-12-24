@@ -1,6 +1,6 @@
 import { ApiError } from "@/lib/api";
 
-const API_URL = "";
+const BACKEND_ORIGIN = "https://eduenroll-server-evez.onrender.com";
 
 export type Course = {
   _id: string;
@@ -29,7 +29,10 @@ export type CourseQuery = { search?: string; category?: string; level?: string; 
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   let response: Response;
   try {
-    response = await fetch(`${API_URL}${path}`, {
+    // Server Components need an absolute trusted origin. Browser calls stay same-origin
+    // so the HTTP-only cookie continues to pass through the app's API proxy.
+    const url = typeof window === "undefined" ? `${BACKEND_ORIGIN}${path}` : path;
+    response = await fetch(url, {
       ...init,
       credentials: "include",
       cache: "no-store",
