@@ -13,7 +13,7 @@ export type User = {
 
 type ApiEnvelope<T> = { success: boolean; message?: string; user?: T };
 
-const API_URL = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000").replace(/\/$/, "");
+const API_URL = "";
 
 export class ApiError extends Error {
   constructor(message: string, public status: number) {
